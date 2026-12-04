@@ -210,13 +210,18 @@ export default function AdminPage() {
         return words;
     };
 
+    const sanitizeCsvCell = (value: string) => {
+        const trimmed = value ?? "";
+        return /^[=+\-@\t\r]/.test(trimmed) ? `'${trimmed}` : trimmed;
+    };
+
     const buildCsv = (words: Array<{ rank: string; category: string; word: string; meaning: string }>) => {
         return Papa.unparse(
             words.map(w => ({
-                "学年・時期": w.rank,
-                "カテゴリー": w.category,
-                "英単語": w.word,
-                "日本語訳": w.meaning,
+                "学年・時期": sanitizeCsvCell(w.rank),
+                "カテゴリー": sanitizeCsvCell(w.category),
+                "英単語": sanitizeCsvCell(w.word),
+                "日本語訳": sanitizeCsvCell(w.meaning),
             }))
         );
     };

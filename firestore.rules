@@ -12,18 +12,22 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Users Collection
-    // Basic Rule: Users can only read/write their own data
+    // Helper function to check if the user is the configured administrator
+    function isAdmin() {
+      return isAuthenticated() && request.auth.uid == 'nEd92H8qWaeExhHGz1eiWw0QFmJ3';
+    }
+
+    // Users Collection: users can only read/write their own data
     match /users/{userId}/{document=**} {
       allow read, write: if isOwner(userId);
     }
 
     // Word Master Collection (Game Data)
     // Read: Allowed for any authenticated user (needed for game)
-    // Write: Allowed for any authenticated user (needed for Admin page)
-    // TODO: In the future, restrict 'write' to specific admin UIDs only.
+    // Write: Restricted strictly to the Admin UID only
     match /word_master/{document=**} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
   }
 }

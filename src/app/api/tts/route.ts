@@ -22,29 +22,138 @@ const ALLOWED_VOICES = new Set([
     "en-US-AndrewMultilingualNeural",
 ]);
 
+const MAX_TEXT_LENGTH = 500;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 45;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
 function rateToPercentString(rate: number): string {
     const clamped = Math.max(0.6, Math.min(1.4, rate));
     const pct = Math.round((clamped - 1.0) * 100);
     return pct >= 0 ? `+${pct}%` : `${pct}%`;
 }
 
+/** Escape XML special chars to prevent SSML injection in msedge-tts _SSMLTemplate */
+function escapeXml(input: string): string {
+    return input
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+}
+
+function isAllowedOrigin(request: Request): boolean {
+    const fetchSite = request.headers.get("sec-fetch-site");
+    if (fetchSite === "same-origin") return true;
+
+    const origin = request.headers.get("origin");
+    const referer = request.headers.get("referer");
+    const candidate = origin || referer;
+    if (!candidate) {
+        // Allow direct non-browser calls only in local development
+        return process.env.NODE_ENV === "development";
+    }
+
+    try {
+        const parsed = new URL(candidate);
+        const host = parsed.hostname.toLowerCase();
+
+        if (process.env.NODE_ENV !== "production") {
+            if (host === "localhost" || host === "127.0.0.1") return true;
+        }
+        if (host === "step-english-teal.vercel.app") return true;
+        if (
+            host.startsWith("step-english-") &&
+            host.endsWith("-ksato-offices-projects.vercel.app")
+        ) {
+            return true;
+        }
+
+        const requestHost = request.headers.get("host")?.split(":")[0]?.toLowerCase();
+        if (requestHost && host === requestHost) return true;
+        return false;
+    } catch {
+        return false;
+    }
+}
+
+function checkRateLimit(request: Request): { allowed: boolean; retryAfterSec: number } {
+    const forwarded = request.headers.get("x-forwarded-for");
+    const ip =
+        forwarded?.split(",")[0]?.trim() ||
+        request.headers.get("x-real-ip")?.trim() ||
+        "unknown";
+    const now = Date.now();
+
+    // Periodic cleanup to avoid unbounded memory growth
+    if (rateBuckets.size > 1000) {
+        for (const [k, v] of rateBuckets.entries()) {
+            if (v.resetAt <= now) rateBuckets.delete(k);
+        }
+    }
+
+    const existing = rateBuckets.get(ip);
+    if (!existing || existing.resetAt <= now) {
+        rateBuckets.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+        return { allowed: true, retryAfterSec: 0 };
+    }
+
+    if (existing.count >= RATE_LIMIT_MAX_REQUESTS) {
+        return {
+            allowed: false,
+            retryAfterSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+        };
+    }
+
+    existing.count += 1;
+    return { allowed: true, retryAfterSec: 0 };
+}
+
 export async function POST(request: Request) {
+    if (!isAllowedOrigin(request)) {
+        return NextResponse.json(
+            { error: "Forbidden origin." },
+            { status: 403 }
+        );
+    }
+
+    const rateCheck = checkRateLimit(request);
+    if (!rateCheck.allowed) {
+        return NextResponse.json(
+            { error: "Too many requests. Please try again shortly." },
+            {
+                status: 429,
+                headers: { "Retry-After": String(rateCheck.retryAfterSec) },
+            }
+        );
+    }
+
     try {
         const body = await request.json();
-        const text = typeof body?.text === "string" ? body.text.trim() : "";
-        const rateNum = typeof body?.rate === "number" ? body.rate : 1.0;
+        const rawText = typeof body?.text === "string" ? body.text : "";
+        // Strip control characters and collapse excessive whitespace
+        const text = rawText
+            .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+        const rateNum =
+            typeof body?.rate === "number" && Number.isFinite(body.rate)
+                ? body.rate
+                : 1.0;
         const requestedVoice =
             typeof body?.voice === "string" && ALLOWED_VOICES.has(body.voice)
                 ? body.voice
                 : "en-US-AriaNeural";
 
-        if (!text || text.length > 800) {
+        if (!text || text.length > MAX_TEXT_LENGTH) {
             return NextResponse.json(
-                { error: "Text must be between 1 and 800 characters." },
+                { error: `Text must be between 1 and ${MAX_TEXT_LENGTH} characters.` },
                 { status: 400 }
             );
         }
 
+        const safeSsmlText = escapeXml(text);
         const rateStr = rateToPercentString(rateNum);
         const hash = crypto
             .createHash("sha256")
@@ -58,7 +167,7 @@ export async function POST(request: Request) {
         const cachedMp3 = path.join(cacheDir, `${hash}.mp3`);
         const cachedMeta = path.join(cacheDir, `${hash}.json`);
 
-        // Serve from disk cache immediately if available
+        // Serve from cache immediately if available
         try {
             const [mp3Buf, metaRaw] = await Promise.all([
                 readFile(cachedMp3),
@@ -76,19 +185,27 @@ export async function POST(request: Request) {
         }
 
         await mkdir(cacheDir, { recursive: true });
-        const tmpDir = path.join(cacheDir, `tmp_${hash}_${Date.now()}`);
+        const tmpDir = path.join(
+            cacheDir,
+            `tmp_${hash}_${crypto.randomBytes(4).toString("hex")}`
+        );
         await mkdir(tmpDir, { recursive: true });
 
-        const tts = new MsEdgeTTS({ connectionTimeoutMs: 12000, synthesisTimeoutMs: 20000 });
+        const tts = new MsEdgeTTS({
+            connectionTimeoutMs: 12000,
+            synthesisTimeoutMs: 20000,
+        });
         try {
             await tts.setMetadata(
                 requestedVoice,
                 OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3,
                 { wordBoundaryEnabled: true }
             );
-            const { audioFilePath, metadataFilePath } = await tts.toFile(tmpDir, text, {
-                rate: rateStr,
-            });
+            const { audioFilePath, metadataFilePath } = await tts.toFile(
+                tmpDir,
+                safeSsmlText,
+                { rate: rateStr }
+            );
 
             const mp3Buf = await readFile(audioFilePath);
             const boundaries: WordBoundary[] = [];
@@ -121,7 +238,6 @@ export async function POST(request: Request) {
                 }
             }
 
-            // Persist cleanly to cache
             await Promise.all([
                 writeFile(cachedMp3, mp3Buf),
                 writeFile(cachedMeta, JSON.stringify(boundaries), "utf-8"),
@@ -138,7 +254,10 @@ export async function POST(request: Request) {
             await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
         }
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return NextResponse.json({ error: message }, { status: 500 });
+        console.error("[/api/tts] Synthesis error:", error);
+        return NextResponse.json(
+            { error: "Failed to synthesize speech." },
+            { status: 500 }
+        );
     }
 }
