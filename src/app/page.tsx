@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Star, Target, CalendarDays, AlertTriangle, ChevronRight } from "lucide-react";
+import { Flame, Star, Target, CalendarDays, AlertTriangle, ChevronRight, Sparkles, Headphones } from "lucide-react";
 import { getLevelTitle, UserStats } from "@/lib/userStats";
 import { collection, query, getCountFromServer } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -129,6 +129,38 @@ export default function Home() {
             スタート
           </button>
         </motion.div>
+
+        {/* Experimental Scene Study + Retrieval Summary Test Card */}
+        <button
+          onClick={() => router.push("/scene-study")}
+          className="w-full text-left bg-gradient-to-r from-indigo-950/90 via-gray-800 to-gray-800 hover:from-indigo-900/90 rounded-2xl border border-indigo-500/50 p-5 flex items-center justify-between gap-4 shadow-lg transition group"
+        >
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+              <Sparkles size={12} />
+              小〜中3全範囲・1,529語 / 153シーン
+            </div>
+            <div className="font-black text-lg text-white">シーン学習 × まとめテスト</div>
+            <div className="text-xs text-gray-400">イラストで複数単語を覚えて、思い出すテストで定着！</div>
+          </div>
+          <ChevronRight className="text-indigo-400 group-hover:translate-x-1 transition-transform shrink-0" size={24} />
+        </button>
+
+        {/* Dedicated Beat Listening Dojo Card */}
+        <button
+          onClick={() => router.push("/listening")}
+          className="w-full text-left bg-gradient-to-r from-emerald-950/90 via-gray-800 to-gray-800 hover:from-emerald-900/90 rounded-2xl border border-emerald-500/50 p-5 flex items-center justify-between gap-4 shadow-lg transition group"
+        >
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              <Headphones size={12} />
+              リスニング専用（例題5つ＋全1,529例文）
+            </div>
+            <div className="font-black text-lg text-white">ビート・リスニング道場</div>
+            <div className="text-xs text-gray-400">強弱リズムのコツを例題で学び、耳でキャッチする練習！</div>
+          </div>
+          <ChevronRight className="text-emerald-400 group-hover:translate-x-1 transition-transform shrink-0" size={24} />
+        </button>
 
         {/* Level & EXP Progress */}
         <div className="bg-gray-800 rounded-2xl border border-gray-700 p-5">

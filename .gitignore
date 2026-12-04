@@ -36,6 +36,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local neural tts cache & local firestore backup exports
+.tts-cache/
+/data/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -188,6 +188,111 @@ export default function AdminPage() {
         setCategories(Array.from(cats));
     };
 
+    const fetchAllWords = async () => {
+        const q = query(collection(db, "word_master"));
+        const snapshot = await getDocs(q);
+        const words = snapshot.docs.map(d => {
+            const data = d.data();
+            return {
+                id: d.id,
+                sectionId: Number(data.sectionId ?? 99),
+                rank: String(data.rank ?? ""),
+                category: String(data.category ?? ""),
+                word: String(data.word ?? ""),
+                meaning: String(data.meaning ?? ""),
+            };
+        });
+        words.sort((a, b) =>
+            a.sectionId - b.sectionId ||
+            a.category.localeCompare(b.category, "ja") ||
+            a.word.localeCompare(b.word, "en")
+        );
+        return words;
+    };
+
+    const buildCsv = (words: Array<{ rank: string; category: string; word: string; meaning: string }>) => {
+        return Papa.unparse(
+            words.map(w => ({
+                "学年・時期": w.rank,
+                "カテゴリー": w.category,
+                "英単語": w.word,
+                "日本語訳": w.meaning,
+            }))
+        );
+    };
+
+    const triggerDownload = (content: string, filename: string, mimeType: string) => {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleExportCsv = async () => {
+        setLoading(true);
+        setLog(["Fetching word_master for CSV export..."]);
+        try {
+            const words = await fetchAllWords();
+            const csv = buildCsv(words);
+            triggerDownload("\uFEFF" + csv, "word_master.csv", "text/csv;charset=utf-8;");
+            setLog(prev => [...prev, `Exported ${words.length} words to word_master.csv`]);
+        } catch (e: unknown) {
+            const msg = e instanceof Error ? e.message : String(e);
+            setLog(prev => [...prev, "Error exporting CSV: " + msg]);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleExportJson = async () => {
+        setLoading(true);
+        setLog(["Fetching word_master for JSON export..."]);
+        try {
+            const words = await fetchAllWords();
+            triggerDownload(JSON.stringify(words, null, 2) + "\n", "word_master.json", "application/json;charset=utf-8;");
+            setLog(prev => [...prev, `Exported ${words.length} words to word_master.json`]);
+        } catch (e: unknown) {
+            const msg = e instanceof Error ? e.message : String(e);
+            setLog(prev => [...prev, "Error exporting JSON: " + msg]);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveToLocal = async () => {
+        setLoading(true);
+        setLog(["Fetching word_master to save locally..."]);
+        try {
+            const words = await fetchAllWords();
+            const csv = buildCsv(words);
+            const res = await fetch("/api/local-export", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ words, csv }),
+            });
+            const result = await res.json();
+            if (!res.ok) {
+                throw new Error(result.error || "Failed to save locally");
+            }
+            setLog(prev => [
+                ...prev,
+                `Saved ${result.count} words locally:`,
+                ...(result.files || []),
+            ]);
+            checkStats();
+        } catch (e: unknown) {
+            const msg = e instanceof Error ? e.message : String(e);
+            setLog(prev => [...prev, "Error saving locally: " + msg]);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
         <div className="min-h-screen p-8 bg-gray-50 text-gray-800">
             <div className="max-w-2xl mx-auto bg-white p-6 rounded-lg shadow">
@@ -221,10 +326,13 @@ export default function AdminPage() {
                 </div>
 
                 <div className="border-t pt-6">
-                    <h2 className="font-bold mb-4">Database Stats</h2>
-                    <div className="flex gap-4 mb-4">
-                        <button onClick={checkStats} className="bg-gray-200 px-4 py-2 rounded hover:bg-gray-300">Check Word Counts</button>
-                        <button onClick={handleDeleteAll} className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Delete All Data</button>
+                    <h2 className="font-bold mb-4">Database Stats &amp; Export</h2>
+                    <div className="flex flex-wrap gap-3 mb-4">
+                        <button onClick={checkStats} disabled={loading} className="bg-gray-200 px-4 py-2 rounded hover:bg-gray-300 disabled:opacity-50">Check Word Counts</button>
+                        <button onClick={handleSaveToLocal} disabled={loading} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50">Save to Local (data/)</button>
+                        <button onClick={handleExportCsv} disabled={loading} className="bg-emerald-600 text-white px-4 py-2 rounded hover:bg-emerald-700 disabled:opacity-50">Download CSV</button>
+                        <button onClick={handleExportJson} disabled={loading} className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 disabled:opacity-50">Download JSON</button>
+                        <button onClick={handleDeleteAll} disabled={loading} className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 disabled:opacity-50">Delete All Data</button>
                     </div>
 
                     <div className="mt-4 grid grid-cols-2 gap-2">
