@@ -4,15 +4,18 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Star, Target, CalendarDays, AlertTriangle, ChevronRight, Sparkles, Headphones } from "lucide-react";
+import { Flame, Star, Target, CalendarDays, AlertTriangle, ChevronRight, Sparkles, Headphones, Pencil } from "lucide-react";
 import { getLevelTitle, UserStats } from "@/lib/userStats";
 import { collection, query, getCountFromServer } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import HandleNameModal from "@/components/HandleNameModal";
 
 export default function Home() {
-  const { user, userData, loading, logout } = useAuth();
+  const { user, userData, loading, logout, updateProfile } = useAuth();
   const router = useRouter();
   const [weakWordCount, setWeakWordCount] = useState(0);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [dismissedFirstPrompt, setDismissedFirstPrompt] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -73,17 +76,50 @@ export default function Home() {
     router.push("/session?range=-1");
   };
 
+  const needsHandleSetup = !!userData && !userData.handleName;
+  const showHandleModal =
+    isProfileModalOpen || (needsHandleSetup && !dismissedFirstPrompt);
+  const shownName = userData?.handleName || "プレイヤー";
+  const shownEmoji = userData?.avatarEmoji || "";
+
   return (
     <main className="min-h-screen p-4 bg-gray-900 font-[family-name:var(--font-geist-sans)] pb-12">
-      <header className="flex justify-between items-center bg-gray-800 rounded-full px-6 py-3 shadow-md mb-6 border border-gray-700">
+      <HandleNameModal
+        isOpen={showHandleModal}
+        isFirstTime={needsHandleSetup && !isProfileModalOpen}
+        currentHandleName={userData?.handleName || ""}
+        currentAvatarEmoji={shownEmoji}
+        googlePhotoURL={user.photoURL}
+        onSave={updateProfile}
+        onClose={() => {
+          setIsProfileModalOpen(false);
+          setDismissedFirstPrompt(true);
+        }}
+      />
+
+      <header className="flex justify-between items-center bg-gray-800 rounded-full px-5 py-2.5 shadow-md mb-6 border border-gray-700">
         <h1 className="font-bold text-white text-xl">Step English</h1>
-        <div className="flex items-center gap-4">
-          <div className="text-right">
-            <div className="font-bold text-gray-200 leading-none">{user.displayName}</div>
+        <button
+          type="button"
+          onClick={() => setIsProfileModalOpen(true)}
+          className="flex items-center gap-3 rounded-full pl-3 pr-1.5 py-1 hover:bg-gray-700/70 transition group text-right"
+          title="ハンドルネーム・アイコンを変更"
+        >
+          <div>
+            <div className="font-bold text-gray-100 leading-none flex items-center justify-end gap-1.5">
+              <span>{shownName}</span>
+              <Pencil size={12} className="text-gray-400 group-hover:text-brand-orange transition" />
+            </div>
             <div className="text-xs text-brand-orange font-bold mt-1">Lv.{level} {levelTitle}</div>
           </div>
-          <img src={user.photoURL || ""} alt="User" className="w-10 h-10 rounded-full border-2 border-brand-yellow" />
-        </div>
+          {shownEmoji ? (
+            <div className="w-10 h-10 rounded-full border-2 border-brand-yellow bg-gray-900 flex items-center justify-center text-xl">
+              {shownEmoji}
+            </div>
+          ) : (
+            <img src={user.photoURL || ""} alt="User" className="w-10 h-10 rounded-full border-2 border-brand-yellow" />
+          )}
+        </button>
       </header>
 
       <div className="max-w-md mx-auto space-y-5">

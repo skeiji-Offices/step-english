@@ -63,6 +63,7 @@ function isAllowedOrigin(request: Request): boolean {
             if (host === "localhost" || host === "127.0.0.1") return true;
         }
         if (host === "step-english-teal.vercel.app") return true;
+        if (host === "step-english.hirogeru.net") return true;
         if (
             host.startsWith("step-english-") &&
             host.endsWith("-ksato-offices-projects.vercel.app")
