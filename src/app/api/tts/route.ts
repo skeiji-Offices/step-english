@@ -64,15 +64,23 @@ function isAllowedOrigin(request: Request): boolean {
         }
         if (host === "step-english-teal.vercel.app") return true;
         if (host === "step-english.hirogeru.net") return true;
+        if (host === "study.hirogeru.net") return true;
         if (
-            host.startsWith("step-english-") &&
+            (host.startsWith("step-english-") || host.startsWith("step-study-")) &&
             host.endsWith("-ksato-offices-projects.vercel.app")
         ) {
             return true;
         }
 
         const requestHost = request.headers.get("host")?.split(":")[0]?.toLowerCase();
+        const forwardedHost = request.headers
+            .get("x-forwarded-host")
+            ?.split(",")[0]
+            ?.split(":")[0]
+            ?.trim()
+            ?.toLowerCase();
         if (requestHost && host === requestHost) return true;
+        if (forwardedHost && host === forwardedHost) return true;
         return false;
     } catch {
         return false;

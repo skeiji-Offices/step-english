@@ -17,9 +17,20 @@ const cspDirectives = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  basePath: "/english",
   serverExternalPackages: ["msedge-tts"],
   turbopack: {
     root: __dirname,
+  },
+  async redirects() {
+    return [
+      {
+        source: "/",
+        destination: "/english",
+        basePath: false,
+        permanent: false,
+      },
+    ];
   },
   async headers() {
     return [

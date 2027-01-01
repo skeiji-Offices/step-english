@@ -37,7 +37,7 @@ export default function AdminPage() {
                 <div className="text-center">
                     <h1 className="text-4xl font-bold text-red-600 mb-4">Access Denied</h1>
                     <p className="mb-4">You do not have permission to view this page.</p>
-                    <a href="/" className="text-blue-600 hover:underline">Return Home</a>
+                    <a href="/english" className="text-blue-600 hover:underline">Return Home</a>
                     <div className="mt-4 text-xs text-gray-400">
                         Current UID: {user?.uid || "Not logged in"}<br />
                         Allowed UID: {ADMIN_UID ? "Set via Env" : "Not Configured"}
@@ -275,7 +275,7 @@ export default function AdminPage() {
         try {
             const words = await fetchAllWords();
             const csv = buildCsv(words);
-            const res = await fetch("/api/local-export", {
+            const res = await fetch("/english/api/local-export", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ words, csv }),

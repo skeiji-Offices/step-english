@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Star, Target, CalendarDays, AlertTriangle, ChevronRight, Sparkles, Headphones, Pencil } from "lucide-react";
+import { Flame, Star, Target, CalendarDays, AlertTriangle, ChevronRight, Sparkles, Headphones, Pencil, LayoutGrid } from "lucide-react";
 import { getLevelTitle, UserStats } from "@/lib/userStats";
 import { collection, query, getCountFromServer } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -97,7 +97,20 @@ export default function Home() {
         }}
       />
 
-      <header className="flex justify-between items-center bg-gray-800 rounded-full px-5 py-2.5 shadow-md mb-6 border border-gray-700">
+      <div className="max-w-md mx-auto mb-3 flex items-center justify-between">
+        <a
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-full bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition"
+        >
+          <LayoutGrid size={13} className="text-indigo-400" />
+          ← 教科ポータル
+        </a>
+        <span className="text-[11px] font-bold text-emerald-400/90">
+          Google SSO 連携中
+        </span>
+      </div>
+
+      <header className="max-w-md mx-auto flex justify-between items-center bg-gray-800 rounded-full px-5 py-2.5 shadow-md mb-6 border border-gray-700">
         <h1 className="font-bold text-white text-xl">Step English</h1>
         <button
           type="button"

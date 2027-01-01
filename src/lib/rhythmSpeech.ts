@@ -116,7 +116,7 @@ async function fetchNeuralTts(
     const hit = memoryCache.get(key);
     if (hit) return hit;
 
-    const res = await fetch("/api/tts", {
+    const res = await fetch("/english/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, rate: normalizedRate, voice }),

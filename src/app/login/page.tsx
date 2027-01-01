@@ -83,6 +83,12 @@ export default function LoginPage() {
                         利用規約ポリシーに同意して開始します。<br />
                         毎日の学習記録をつけましょう！
                     </p>
+                    <a
+                        href="/"
+                        className="inline-block text-xs font-bold text-indigo-300 hover:text-indigo-200 underline pt-1"
+                    >
+                        ← 教科ポータル（study.hirogeru.net）へ戻る
+                    </a>
                 </div>
 
                 {/* Error Display */}

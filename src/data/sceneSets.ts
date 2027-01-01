@@ -58,7 +58,21 @@ export const SECTION_TABS = [
     { id: 8, shortLabel: "中3・後半", label: "中学3年生後半" },
 ] as const;
 
-export const SCENE_SETS: SceneSet[] = generatedScenesData as SceneSet[];
+export const ENGLISH_BASE_PATH = "/english";
+
+function withBasePath(path: string): string {
+    if (!path) return path;
+    if (path.startsWith("http://") || path.startsWith("https://")) return path;
+    if (path.startsWith(`${ENGLISH_BASE_PATH}/`)) return path;
+    return `${ENGLISH_BASE_PATH}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+export const SCENE_SETS: SceneSet[] = (generatedScenesData as SceneSet[]).map(
+    (scene) => ({
+        ...scene,
+        imagePath: withBasePath(scene.imagePath),
+    })
+);
 
 export const ALL_SCENE_WORDS: SceneWord[] = SCENE_SETS.flatMap((s) => s.words);
 
