@@ -29,5 +29,32 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       allow write: if isAdmin();
     }
+
+    // Mock Exam Leaderboards (Unified Weekly Exam & Friend Match Rooms)
+    // Read: Authenticated users only (never stores real name, email, or photoURL)
+    // Write: Owner only, with strict score (0..300) and handleName (1..16 chars) validation
+    match /mock_leaderboards/{boardId}/entries/{entryUid} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwner(entryUid)
+        && request.resource.data.totalScore is int
+        && request.resource.data.totalScore >= 0
+        && request.resource.data.totalScore <= 300
+        && request.resource.data.handleName is string
+        && request.resource.data.handleName.size() >= 1
+        && request.resource.data.handleName.size() <= 16
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'handleName',
+          'avatarEmoji',
+          'totalScore',
+          'subjectScores',
+          'rank',
+          'deviationScore',
+          'elapsedSeconds',
+          'attempts',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(entryUid);
+    }
   }
 }
