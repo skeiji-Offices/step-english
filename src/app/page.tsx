@@ -105,9 +105,6 @@ export default function Home() {
           <LayoutGrid size={13} className="text-indigo-400" />
           ← 教科ポータル
         </a>
-        <span className="text-[11px] font-bold text-emerald-400/90">
-          Google SSO 連携中
-        </span>
       </div>
 
       <header className="max-w-md mx-auto flex justify-between items-center bg-gray-800 rounded-full px-5 py-2.5 shadow-md mb-6 border border-gray-700">
