@@ -9,7 +9,7 @@ const cspDirectives = [
   "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com",
   "font-src 'self' data:",
   "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://step-english-84431.firebaseapp.com",
-  "frame-src 'self' https://step-english-84431.firebaseapp.com https://accounts.google.com https://*.firebaseapp.com",
+  "frame-src 'self' https://step-english-84431.firebaseapp.com https://accounts.google.com",
   "media-src 'self' blob: data:",
   "object-src 'none'",
   "base-uri 'self'",

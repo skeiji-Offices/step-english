@@ -44,9 +44,6 @@ function escapeXml(input: string): string {
 }
 
 function isAllowedOrigin(request: Request): boolean {
-    const fetchSite = request.headers.get("sec-fetch-site");
-    if (fetchSite === "same-origin") return true;
-
     const origin = request.headers.get("origin");
     const referer = request.headers.get("referer");
     const candidate = origin || referer;
